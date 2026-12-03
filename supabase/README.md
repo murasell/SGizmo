@@ -15,9 +15,12 @@ For a new project, run the complete `setup.sql` script as above. For an existing
 2. `migrations/20261126_room_visibility_and_host_selection.sql` (only if the project has not already applied it).
 3. `migrations/20261127_gameplay_voting_and_roles.sql` (only if the project has not already applied it).
 4. `migrations/20261128_gizmo_gameplay_and_narration.sql`.
+5. `migrations/20261203_room_player_moderator_default.sql`.
+6. `migrations/20261203_room_player_moderator_null_safety.sql`.
+7. `migrations/20261204_lobby_game_improvements.sql`.
 
-The gameplay migrations are transactional and safe to rerun. The newest migration adds the in-game moderator setup phase, timeout fallback, retained round chat, timeout silence messages, all-player confession, and the seven-second inter-round break. Apply it after the earlier gameplay migration and before publishing the updated `app.js`.
+The migrations are transactional and safe to rerun. The moderator migrations repair `room_players.is_moderator` defaults, nullability, and nullable role comparisons in settings and restart flows. Verify them with `tests/room_player_moderator.sql`. The gameplay migration adds the in-game moderator setup phase, timeout fallback, retained round chat, timeout silence messages, and all-player confession. Verify the lobby/game improvements with `tests/lobby_game_improvements.sql`; these add selectable unoccupied player colors, like/dislike reactions, a 10-second offline removal window, and 3-2-1 countdowns only at game start and before voting. Apply all SQL migrations before publishing the updated `app.js` and `index.html`.
 
-Disconnected players are removed after 90 seconds without a server heartbeat; another connected room member runs the cleanup. If too few active players remain during a game, the game ends without a winner. When the owner leaves, ownership transfers to the earliest remaining human player; if none remain, the room is deleted.
+When a player hides or closes the page, their roster card dims and they are removed after 10 seconds by another member's cleanup or their own next heartbeat. Stale-heartbeat detection tolerates 15 seconds without an update before dimming and starts a fresh 10-second grace period, avoiding false kicks from delayed browser timers or requests. Reconnecting within the grace period restores presence. If too few active players remain during a game, the game ends without a winner. When the owner leaves, ownership transfers to the earliest remaining human player; if none remain, the room is deleted.
 
 The earlier visibility migration preserves existing room visibility values (only the default for new rooms changes). The gameplay migrations do not change application keys. Deploy the updated `app.js` alongside the existing `index.html` and assets after the SQL migration succeeds.

@@ -55,7 +55,7 @@ begin
   elsif p_host='bot' then p_moderator:=null;
   end if;
   update public.room_settings set max_players=p_max,host_mode=p_host,moderator_player_id=p_moderator,game_mode=p_mode,turn_seconds=p_seconds,vote_after_rounds=p_vote_rounds,vote_seconds=p_vote_seconds where room_id=p_room;
-  update public.room_players set is_moderator=(id=p_moderator) where room_id=p_room;
+  update public.room_players set is_moderator=coalesce(id=p_moderator,false) where room_id=p_room;
   if v_old_moderator is distinct from p_moderator then delete from public.room_game_words where room_id=p_room; end if;
   select not exists(select 1 from public.room_players where room_id=p_room and not is_bot and not is_ready) into v_all_ready;
   if v_all_ready then perform public._start_game(p_room); end if;
@@ -110,7 +110,7 @@ begin
         select id into v_new_moderator from public.room_players where room_id=p_room and not is_bot order by random() limit 1;
         update public.room_settings set moderator_player_id=v_new_moderator where room_id=p_room;
       end if;
-      update public.room_players set is_moderator=(id=v_new_moderator) where room_id=p_room;
+      update public.room_players set is_moderator=coalesce(id=v_new_moderator,false) where room_id=p_room;
       delete from public.room_game_words where room_id=p_room;
     end if;
   end if;
@@ -317,7 +317,7 @@ begin
   delete from public.room_secrets where room_id=p_room;
   delete from public.room_votes where room_id=p_room;
   delete from public.room_game_words where room_id=p_room;
-  update public.room_players set is_ready=is_bot,is_moderator=(id=(select moderator_player_id from public.room_settings where room_id=p_room)),is_eliminated=false where room_id=p_room;
+  update public.room_players set is_ready=is_bot,is_moderator=coalesce(id=(select moderator_player_id from public.room_settings where room_id=p_room),false),is_eliminated=false where room_id=p_room;
   update public.rooms set status='lobby',phase='setup',current_round=0,turn_order='{}',turn_pos=0,current_player_id=null,turn_ends_at=null,moderator_uid=null,winner=null where id=p_room;
   delete from public.room_messages where room_id=p_room;
 end $$;
