@@ -53,7 +53,7 @@ begin
   end if;
 
   v_heartbeat_function:=pg_get_functiondef('public.room_heartbeat(uuid)'::regprocedure);
-  if position('inactive_since=null' in v_heartbeat_function)=0
+  if position('inactive_since=null where id=p.id and inactive_since is not null' in v_heartbeat_function)=0
     or position('p.inactive_since<=now()-interval ''10 seconds''' in v_heartbeat_function)=0
     or position('_remove_room_player(p_room,p.id,''offline'')' in v_heartbeat_function)=0 then
     raise exception 'A returning player heartbeat must restore recent activity and remove expired players';

@@ -524,7 +524,7 @@ begin
   insert into public.room_presence(player_id,room_id,user_id,last_seen_at)
   values(p.id,p.room_id,p.user_id,now())
   on conflict(player_id) do update set room_id=excluded.room_id,user_id=excluded.user_id,last_seen_at=excluded.last_seen_at;
-  update public.room_players set inactive_since=null where id=p.id;
+  update public.room_players set inactive_since=null where id=p.id and inactive_since is not null;
 end $$;
 
 create or replace function public.mark_room_player_inactive(p_room uuid) returns void
